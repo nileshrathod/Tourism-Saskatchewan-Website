@@ -52,7 +52,9 @@ import { SITE_CONFIG } from '../config/site';
 
 function isKnownStaticDeployment(): boolean {
   if (typeof window === 'undefined') return false;
+  if (import.meta.env?.VITE_STATIC_HOSTING === 'true') return true;
   if (window.location.hostname.endsWith('.github.io')) return true;
+  if (window.location.hostname === 'googleai.tourismsask.com') return true;
   if (SITE_CONFIG.basePath && SITE_CONFIG.basePath !== '') return true;
   return false;
 }

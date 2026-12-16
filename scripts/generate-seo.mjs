@@ -11,7 +11,7 @@ const rawOrigin = (process.env.APP_URL || 'http://localhost:3000')
   .replace(/\/+$/, '');
 const rawBase = (process.env.VITE_BASE_PATH || '/').trim();
 const normalizedBase =
-  rawBase === '/' || rawBase === ''
+  rawBase === '' || rawBase === '/' || /^\/+$/.test(rawBase)
     ? ''
     : `/${rawBase.replace(/^\/+|\/+$/g, '')}`;
 

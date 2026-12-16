@@ -29,19 +29,21 @@ jobs:
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
+      - name: Setup Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
       - name: Build static site
         env:
-          VITE_BASE_PATH: /Tourism-Saskatchewan-Website/
-          APP_URL: https://nileshrathod.github.io/Tourism-Saskatchewan-Website
+          VITE_BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+          APP_URL: ${{ steps.pages.outputs.base_url }}
+          VITE_STATIC_HOSTING: "true"
         run: npm run build
 
       - name: Verify build output
         env:
-          VITE_BASE_PATH: /Tourism-Saskatchewan-Website/
+          VITE_BASE_PATH: ${{ steps.pages.outputs.base_path }}/
         run: npm run verify
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

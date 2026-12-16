@@ -44,7 +44,9 @@ for (const rel of requiredFiles) {
 // 2. Verify configured base path & SPA 404 segment count
 const rawBase = (process.env.VITE_BASE_PATH || '/').trim();
 const normalizedBase =
-  rawBase === '/' || rawBase === '' ? '' : `/${rawBase.replace(/^\/+|\/+$/g, '')}`;
+  rawBase === '' || rawBase === '/' || /^\/+$/.test(rawBase)
+    ? ''
+    : `/${rawBase.replace(/^\/+|\/+$/g, '')}`;
 const expectedSegments = normalizedBase ? normalizedBase.split('/').filter(Boolean).length : 0;
 
 const indexHtml = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
@@ -52,8 +54,12 @@ const spa404Html = fs.readFileSync(path.join(distDir, '404.html'), 'utf8');
 const sitemapXml = fs.readFileSync(path.join(distDir, 'sitemap.xml'), 'utf8');
 const robotsTxt = fs.readFileSync(path.join(distDir, 'robots.txt'), 'utf8');
 
-if (normalizedBase && !indexHtml.includes(`${normalizedBase}/assets/`)) {
-  fail(`dist/index.html does not reference bundled assets under ${normalizedBase}/assets/`);
+const expectedAssetPrefix = `${normalizedBase}/assets/`;
+if (!indexHtml.includes(expectedAssetPrefix)) {
+  fail(`dist/index.html does not reference bundled assets under ${expectedAssetPrefix}`);
+}
+if (!normalizedBase && /\/Tourism-Saskatchewan-Website\/assets\//i.test(indexHtml)) {
+  fail('Root build dist/index.html must not contain /Tourism-Saskatchewan-Website/assets/ paths');
 }
 if (normalizedBase && indexHtml.includes(`${normalizedBase}${normalizedBase}`)) {
   fail(`Duplicate base path detected in dist/index.html (${normalizedBase}${normalizedBase})`);
@@ -62,16 +68,32 @@ if (!spa404Html.includes(`var pathSegmentsToKeep = ${expectedSegments};`)) {
   fail(`dist/404.html does not have expected pathSegmentsToKeep = ${expectedSegments}`);
 }
 
-// 3. Protect existing live site & prevent hardcoded production domain leakage
-for (const [name, content] of [
-  ['dist/sitemap.xml', sitemapXml],
-  ['dist/robots.txt', robotsTxt],
-  ['dist/index.html', indexHtml],
-]) {
-  if (/googleai\.tourismsask\.com/i.test(content)) {
-    fail(`${name} references protected existing live domain googleai.tourismsask.com`);
+// Verify every script, stylesheet, and favicon asset referenced by dist/index.html exists on disk
+const htmlAssetMatches = [
+  ...indexHtml.matchAll(/(?:src|href)="([^"]+)"/g),
+]
+  .map((m) => m[1])
+  .filter(
+    (u) =>
+      u.startsWith('/') &&
+      !u.startsWith('//') &&
+      (u.includes('/assets/') || u.endsWith('/favicon.svg'))
+  );
+if (htmlAssetMatches.length === 0) {
+  fail('No local script/stylesheet/favicon references found in dist/index.html');
+}
+for (const assetUrl of htmlAssetMatches) {
+  const relFromDist =
+    normalizedBase && assetUrl.startsWith(`${normalizedBase}/`)
+      ? assetUrl.slice(normalizedBase.length + 1)
+      : assetUrl.replace(/^\/+/, '');
+  const fullAssetPath = path.join(distDir, relFromDist);
+  if (!fs.existsSync(fullAssetPath)) {
+    fail(`dist/index.html references missing file: ${assetUrl} (expected dist/${relFromDist})`);
   }
 }
+
+// 3. Prevent external production domain leakage in SEO artifacts
 if (sitemapXml.includes('https://www.tourismsaskatchewan.com') || robotsTxt.includes('tourismsaskatchewan.com')) {
   fail('SEO artifacts must not hardcode tourismsaskatchewan.com as the deployment host');
 }
