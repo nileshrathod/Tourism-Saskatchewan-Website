@@ -48,6 +48,53 @@ import {
   staticUploadOperatorImage,
 } from './staticDataFallback';
 
+import {
+  staticCreateAdminEvent,
+  staticCreateAdminListing,
+  staticCreateAdminOffer,
+  staticCreateAdminPage,
+  staticCreateAdminSubmission,
+  staticCreateAdminUser,
+  staticDeleteAdminEvent,
+  staticDeleteAdminOffer,
+  staticDeleteAdminSubmission,
+  staticDeleteMediaAsset,
+  staticDuplicateAdminPage,
+  staticFetchAdminDashboard,
+  staticFetchAdminEvents,
+  staticFetchAdminListingById,
+  staticFetchAdminListings,
+  staticFetchAdminMedia,
+  staticFetchAdminOffers,
+  staticFetchAdminPageById,
+  staticFetchAdminPages,
+  staticFetchAdminSiteConfig,
+  staticFetchAdminSubmissions,
+  staticFetchAdminUsers,
+  staticFetchAuditLogs,
+  staticFetchContentRevisions,
+  staticFetchEventRevisions,
+  staticFetchListingRevisions,
+  staticFetchOfferRevisions,
+  staticRestoreContentRevision,
+  staticRestoreEventRevision,
+  staticRestoreListingRevision,
+  staticRestoreOfferRevision,
+  staticReviewAdminSubmission,
+  staticRunEventWorkflow,
+  staticRunListingWorkflow,
+  staticRunOfferWorkflow,
+  staticRunPageWorkflow,
+  staticSeedSandboxUsers,
+  staticUpdateAdminEvent,
+  staticUpdateAdminListing,
+  staticUpdateAdminOffer,
+  staticUpdateAdminPage,
+  staticUpdateAdminSiteConfig,
+  staticUpdateMediaMetadata,
+  staticUploadMediaAsset,
+} from './staticCmsStore';
+
 import { SITE_CONFIG } from '../config/site';
 
 function isKnownStaticDeployment(): boolean {
@@ -60,6 +107,10 @@ function isKnownStaticDeployment(): boolean {
 }
 
 let apiMode: 'unknown' | 'live' | 'static' = isKnownStaticDeployment() ? 'static' : 'unknown';
+
+export function enableStaticHostingMode(): void {
+  apiMode = 'static';
+}
 
 export function isStaticHostingMode(): boolean {
   return apiMode === 'static' || isKnownStaticDeployment();
@@ -450,6 +501,7 @@ export async function submitPublicOperatorForm(payload: OperatorSubmissionPayloa
 // Authenticated CMS API: Dashboard & Pages
 // ---------------------------------------------------------------------------
 export async function fetchAdminDashboard(token: string): Promise<DashboardMetrics> {
+  if (isStaticHostingMode()) return staticFetchAdminDashboard(token);
   return parseJson<DashboardMetrics>(await fetch('/api/admin/dashboard', { headers: authHeaders(token, false) }));
 }
 
@@ -457,6 +509,7 @@ export async function fetchAdminPages(
   token: string,
   filters?: { status?: string; type?: string; q?: string }
 ): Promise<ContentItem[]> {
+  if (isStaticHostingMode()) return staticFetchAdminPages(token, filters);
   const qs = new URLSearchParams();
   if (filters?.status && filters.status !== 'all') qs.set('status', filters.status);
   if (filters?.type && filters.type !== 'all') qs.set('type', filters.type);
@@ -470,6 +523,7 @@ export async function fetchAdminPages(
 }
 
 export async function fetchAdminPageById(token: string, id: string): Promise<ContentItem> {
+  if (isStaticHostingMode()) return staticFetchAdminPageById(token, id);
   const data = await parseJson<{ item: ContentItem }>(
     await fetch(`/api/admin/pages/${encodeURIComponent(id)}`, {
       headers: authHeaders(token, false),
@@ -479,6 +533,7 @@ export async function fetchAdminPageById(token: string, id: string): Promise<Con
 }
 
 export async function fetchPrivatePreview(token: string, id: string): Promise<ContentItem> {
+  if (isStaticHostingMode()) return staticFetchAdminPageById(token, id);
   const data = await parseJson<{ item: ContentItem }>(
     await fetch(`/api/admin/pages/${encodeURIComponent(id)}/preview`, {
       headers: authHeaders(token, false),
@@ -504,6 +559,7 @@ export interface SaveContentPayload {
 }
 
 export async function createAdminPage(token: string, payload: SaveContentPayload): Promise<ContentItem> {
+  if (isStaticHostingMode()) return staticCreateAdminPage(token, payload);
   const data = await parseJson<{ item: ContentItem }>(
     await fetch('/api/admin/pages', {
       method: 'POST',
@@ -519,6 +575,7 @@ export async function updateAdminPage(
   id: string,
   payload: SaveContentPayload
 ): Promise<{ item: ContentItem; versionNumber: number }> {
+  if (isStaticHostingMode()) return staticUpdateAdminPage(token, id, payload);
   return parseJson<{ item: ContentItem; versionNumber: number }>(
     await fetch(`/api/admin/pages/${encodeURIComponent(id)}`, {
       method: 'PUT',
@@ -529,6 +586,7 @@ export async function updateAdminPage(
 }
 
 export async function duplicateAdminPage(token: string, id: string): Promise<ContentItem> {
+  if (isStaticHostingMode()) return staticDuplicateAdminPage(token, id);
   const data = await parseJson<{ item: ContentItem }>(
     await fetch(`/api/admin/pages/${encodeURIComponent(id)}/duplicate`, {
       method: 'POST',
@@ -543,6 +601,7 @@ export async function runWorkflowAction(
   id: string,
   payload: { action: WorkflowActionName; note?: string; scheduledPublishAt?: string }
 ): Promise<ContentItem> {
+  if (isStaticHostingMode()) return staticRunPageWorkflow(token, id, payload);
   const data = await parseJson<{ item: ContentItem }>(
     await fetch(`/api/admin/pages/${encodeURIComponent(id)}/workflow`, {
       method: 'POST',
@@ -554,6 +613,7 @@ export async function runWorkflowAction(
 }
 
 export async function fetchContentRevisions(token: string, id: string): Promise<ContentRevision[]> {
+  if (isStaticHostingMode()) return staticFetchContentRevisions(token, id);
   const data = await parseJson<{ revisions: ContentRevision[] }>(
     await fetch(`/api/admin/pages/${encodeURIComponent(id)}/revisions`, {
       headers: authHeaders(token, false),
@@ -567,6 +627,7 @@ export async function restoreContentRevision(
   contentId: string,
   revId: string
 ): Promise<{ item: ContentItem; restoredVersion: number; newVersion: number }> {
+  if (isStaticHostingMode()) return staticRestoreContentRevision(token, contentId, revId);
   return parseJson<{ item: ContentItem; restoredVersion: number; newVersion: number }>(
     await fetch(`/api/admin/pages/${encodeURIComponent(contentId)}/restore/${encodeURIComponent(revId)}`, {
       method: 'POST',
@@ -612,6 +673,7 @@ export async function fetchAdminListings(
   token: string,
   filters?: { status?: string; type?: string; zone?: string; incomplete?: boolean; q?: string }
 ): Promise<BusinessListing[]> {
+  if (isStaticHostingMode()) return staticFetchAdminListings(token, filters);
   const qs = new URLSearchParams();
   if (filters?.status && filters.status !== 'all') qs.set('status', filters.status);
   if (filters?.type && filters.type !== 'all') qs.set('type', filters.type);
@@ -627,6 +689,7 @@ export async function fetchAdminListings(
 }
 
 export async function fetchAdminListingById(token: string, id: string): Promise<BusinessListing> {
+  if (isStaticHostingMode()) return staticFetchAdminListingById(token, id);
   const data = await parseJson<{ item: BusinessListing }>(
     await fetch(`/api/admin/listings/${encodeURIComponent(id)}`, {
       headers: authHeaders(token, false),
@@ -636,6 +699,7 @@ export async function fetchAdminListingById(token: string, id: string): Promise<
 }
 
 export async function fetchPrivateListingPreview(token: string, id: string): Promise<BusinessListing> {
+  if (isStaticHostingMode()) return staticFetchAdminListingById(token, id);
   const data = await parseJson<{ item: BusinessListing }>(
     await fetch(`/api/admin/listings/${encodeURIComponent(id)}/preview`, {
       headers: authHeaders(token, false),
@@ -645,6 +709,7 @@ export async function fetchPrivateListingPreview(token: string, id: string): Pro
 }
 
 export async function createAdminListing(token: string, payload: SaveListingPayload): Promise<BusinessListing> {
+  if (isStaticHostingMode()) return staticCreateAdminListing(token, payload);
   const data = await parseJson<{ item: BusinessListing }>(
     await fetch('/api/admin/listings', {
       method: 'POST',
@@ -660,6 +725,7 @@ export async function updateAdminListing(
   id: string,
   payload: SaveListingPayload
 ): Promise<{ item: BusinessListing; versionNumber: number }> {
+  if (isStaticHostingMode()) return staticUpdateAdminListing(token, id, payload);
   return parseJson<{ item: BusinessListing; versionNumber: number }>(
     await fetch(`/api/admin/listings/${encodeURIComponent(id)}`, {
       method: 'PUT',
@@ -674,6 +740,7 @@ export async function runListingWorkflowAction(
   id: string,
   payload: { action: WorkflowActionName; note?: string; scheduledPublishAt?: string }
 ): Promise<BusinessListing> {
+  if (isStaticHostingMode()) return staticRunListingWorkflow(token, id, payload);
   const data = await parseJson<{ item: BusinessListing }>(
     await fetch(`/api/admin/listings/${encodeURIComponent(id)}/workflow`, {
       method: 'POST',
@@ -685,6 +752,7 @@ export async function runListingWorkflowAction(
 }
 
 export async function fetchListingRevisions(token: string, id: string): Promise<ListingRevision[]> {
+  if (isStaticHostingMode()) return staticFetchListingRevisions(token, id);
   const data = await parseJson<{ revisions: ListingRevision[] }>(
     await fetch(`/api/admin/listings/${encodeURIComponent(id)}/revisions`, {
       headers: authHeaders(token, false),
@@ -698,6 +766,7 @@ export async function restoreListingRevision(
   listingId: string,
   revId: string
 ): Promise<{ item: BusinessListing; restoredVersion: number; newVersion: number }> {
+  if (isStaticHostingMode()) return staticRestoreListingRevision(token, listingId, revId);
   return parseJson<{ item: BusinessListing; restoredVersion: number; newVersion: number }>(
     await fetch(`/api/admin/listings/${encodeURIComponent(listingId)}/restore/${encodeURIComponent(revId)}`, {
       method: 'POST',
@@ -738,6 +807,7 @@ export async function fetchAdminEvents(
   token: string,
   filters?: { status?: string; zone?: string; q?: string }
 ): Promise<EventListing[]> {
+  if (isStaticHostingMode()) return staticFetchAdminEvents(token, filters);
   const qs = new URLSearchParams();
   if (filters?.status && filters.status !== 'all') qs.set('status', filters.status);
   if (filters?.zone && filters.zone !== 'all') qs.set('zone', filters.zone);
@@ -751,6 +821,7 @@ export async function fetchAdminEvents(
 }
 
 export async function createAdminEvent(token: string, payload: SaveEventPayload): Promise<EventListing> {
+  if (isStaticHostingMode()) return staticCreateAdminEvent(token, payload);
   const data = await parseJson<{ item: EventListing }>(
     await fetch('/api/admin/events', {
       method: 'POST',
@@ -762,6 +833,7 @@ export async function createAdminEvent(token: string, payload: SaveEventPayload)
 }
 
 export async function updateAdminEvent(token: string, id: string, payload: SaveEventPayload): Promise<EventListing> {
+  if (isStaticHostingMode()) return staticUpdateAdminEvent(token, id, payload);
   const data = await parseJson<{ item: EventListing }>(
     await fetch(`/api/admin/events/${encodeURIComponent(id)}`, {
       method: 'PUT',
@@ -777,6 +849,7 @@ export async function runEventWorkflowAction(
   id: string,
   payload: { action: WorkflowActionName; note?: string; scheduledPublishAt?: string }
 ): Promise<EventListing> {
+  if (isStaticHostingMode()) return staticRunEventWorkflow(token, id, payload);
   const data = await parseJson<{ item: EventListing }>(
     await fetch(`/api/admin/events/${encodeURIComponent(id)}/workflow`, {
       method: 'POST',
@@ -788,6 +861,7 @@ export async function runEventWorkflowAction(
 }
 
 export async function fetchEventRevisions(token: string, id: string): Promise<EventRevision[]> {
+  if (isStaticHostingMode()) return staticFetchEventRevisions(token, id);
   const data = await parseJson<{ revisions: EventRevision[] }>(
     await fetch(`/api/admin/events/${encodeURIComponent(id)}/revisions`, {
       headers: authHeaders(token, false),
@@ -801,6 +875,7 @@ export async function restoreEventRevision(
   eventId: string,
   revId: string
 ): Promise<{ item: EventListing; restoredVersion: number; newVersion: number }> {
+  if (isStaticHostingMode()) return staticRestoreEventRevision(token, eventId, revId);
   return parseJson<{ item: EventListing; restoredVersion: number; newVersion: number }>(
     await fetch(`/api/admin/events/${encodeURIComponent(eventId)}/revisions/${encodeURIComponent(revId)}/restore`, {
       method: 'POST',
@@ -810,6 +885,7 @@ export async function restoreEventRevision(
 }
 
 export async function deleteAdminEvent(token: string, id: string): Promise<void> {
+  if (isStaticHostingMode()) return staticDeleteAdminEvent(token, id);
   await parseJson<{ ok: boolean; id: string }>(
     await fetch(`/api/admin/events/${encodeURIComponent(id)}`, {
       method: 'DELETE',
@@ -845,6 +921,7 @@ export async function fetchAdminOffers(
   token: string,
   filters?: { status?: string; zone?: string; q?: string }
 ): Promise<TravelOffer[]> {
+  if (isStaticHostingMode()) return staticFetchAdminOffers(token, filters);
   const qs = new URLSearchParams();
   if (filters?.status && filters.status !== 'all') qs.set('status', filters.status);
   if (filters?.zone && filters.zone !== 'all') qs.set('zone', filters.zone);
@@ -858,6 +935,7 @@ export async function fetchAdminOffers(
 }
 
 export async function createAdminOffer(token: string, payload: SaveOfferPayload): Promise<TravelOffer> {
+  if (isStaticHostingMode()) return staticCreateAdminOffer(token, payload);
   const data = await parseJson<{ item: TravelOffer }>(
     await fetch('/api/admin/offers', {
       method: 'POST',
@@ -869,6 +947,7 @@ export async function createAdminOffer(token: string, payload: SaveOfferPayload)
 }
 
 export async function updateAdminOffer(token: string, id: string, payload: SaveOfferPayload): Promise<TravelOffer> {
+  if (isStaticHostingMode()) return staticUpdateAdminOffer(token, id, payload);
   const data = await parseJson<{ item: TravelOffer }>(
     await fetch(`/api/admin/offers/${encodeURIComponent(id)}`, {
       method: 'PUT',
@@ -884,6 +963,7 @@ export async function runOfferWorkflowAction(
   id: string,
   payload: { action: WorkflowActionName; note?: string; scheduledPublishAt?: string }
 ): Promise<TravelOffer> {
+  if (isStaticHostingMode()) return staticRunOfferWorkflow(token, id, payload);
   const data = await parseJson<{ item: TravelOffer }>(
     await fetch(`/api/admin/offers/${encodeURIComponent(id)}/workflow`, {
       method: 'POST',
@@ -895,6 +975,7 @@ export async function runOfferWorkflowAction(
 }
 
 export async function fetchOfferRevisions(token: string, id: string): Promise<OfferRevision[]> {
+  if (isStaticHostingMode()) return staticFetchOfferRevisions(token, id);
   const data = await parseJson<{ revisions: OfferRevision[] }>(
     await fetch(`/api/admin/offers/${encodeURIComponent(id)}/revisions`, {
       headers: authHeaders(token, false),
@@ -908,6 +989,7 @@ export async function restoreOfferRevision(
   offerId: string,
   revId: string
 ): Promise<{ item: TravelOffer; restoredVersion: number; newVersion: number }> {
+  if (isStaticHostingMode()) return staticRestoreOfferRevision(token, offerId, revId);
   return parseJson<{ item: TravelOffer; restoredVersion: number; newVersion: number }>(
     await fetch(`/api/admin/offers/${encodeURIComponent(offerId)}/revisions/${encodeURIComponent(revId)}/restore`, {
       method: 'POST',
@@ -917,6 +999,7 @@ export async function restoreOfferRevision(
 }
 
 export async function deleteAdminOffer(token: string, id: string): Promise<void> {
+  if (isStaticHostingMode()) return staticDeleteAdminOffer(token, id);
   await parseJson<{ ok: boolean; id: string }>(
     await fetch(`/api/admin/offers/${encodeURIComponent(id)}`, {
       method: 'DELETE',
@@ -932,6 +1015,7 @@ export async function fetchAdminSubmissions(
   token: string,
   filters?: { status?: string; submissionType?: string; operatingStatus?: string; q?: string }
 ): Promise<OperatorSubmission[]> {
+  if (isStaticHostingMode()) return staticFetchAdminSubmissions(token, filters);
   const qs = new URLSearchParams();
   if (filters?.status && filters.status !== 'all') qs.set('status', filters.status);
   if (filters?.submissionType && filters.submissionType !== 'all') qs.set('submissionType', filters.submissionType);
@@ -949,6 +1033,7 @@ export async function createAdminSubmission(
   token: string,
   payload: OperatorSubmissionPayload
 ): Promise<OperatorSubmission> {
+  if (isStaticHostingMode()) return staticCreateAdminSubmission(token, payload);
   const data = await parseJson<{ item: OperatorSubmission }>(
     await fetch('/api/admin/submissions', {
       method: 'POST',
@@ -969,6 +1054,7 @@ export async function reviewAdminSubmission(
   appliedEntityId?: string | null;
   outcome: string;
 }> {
+  if (isStaticHostingMode()) return staticReviewAdminSubmission(token, id, payload);
   return parseJson<{
     item: OperatorSubmission;
     appliedEntityType?: 'listing' | 'offer' | null;
@@ -984,6 +1070,7 @@ export async function reviewAdminSubmission(
 }
 
 export async function deleteAdminSubmission(token: string, id: string): Promise<void> {
+  if (isStaticHostingMode()) return staticDeleteAdminSubmission(token, id);
   await parseJson<{ ok: boolean; id: string }>(
     await fetch(`/api/admin/submissions/${encodeURIComponent(id)}`, {
       method: 'DELETE',
@@ -999,6 +1086,7 @@ export async function fetchAdminMedia(
   token: string,
   filters?: { q?: string; category?: string }
 ): Promise<MediaAsset[]> {
+  if (isStaticHostingMode()) return staticFetchAdminMedia(token, filters);
   const qs = new URLSearchParams();
   if (filters?.q) qs.set('q', filters.q);
   if (filters?.category && filters.category !== 'all') qs.set('category', filters.category);
@@ -1011,6 +1099,7 @@ export async function fetchAdminMedia(
 }
 
 export async function uploadMediaAsset(token: string, formData: FormData): Promise<MediaAsset> {
+  if (isStaticHostingMode()) return staticUploadMediaAsset(token, formData);
   const data = await parseJson<{ asset: MediaAsset }>(
     await fetch('/api/admin/media/upload', {
       method: 'POST',
@@ -1026,6 +1115,7 @@ export async function updateMediaMetadata(
   id: string,
   payload: { altText: string; caption: string; category: string }
 ): Promise<MediaAsset> {
+  if (isStaticHostingMode()) return staticUpdateMediaMetadata(token, id, payload);
   const data = await parseJson<{ asset: MediaAsset }>(
     await fetch(`/api/admin/media/${encodeURIComponent(id)}`, {
       method: 'PUT',
@@ -1037,6 +1127,7 @@ export async function updateMediaMetadata(
 }
 
 export async function deleteMediaAsset(token: string, id: string): Promise<void> {
+  if (isStaticHostingMode()) return staticDeleteMediaAsset(token, id);
   await parseJson<{ ok: boolean }>(
     await fetch(`/api/admin/media/${encodeURIComponent(id)}`, {
       method: 'DELETE',
@@ -1046,6 +1137,7 @@ export async function deleteMediaAsset(token: string, id: string): Promise<void>
 }
 
 export async function fetchAuditLogs(token: string, action?: string): Promise<AuditLogEntry[]> {
+  if (isStaticHostingMode()) return staticFetchAuditLogs(token, action);
   const qs = new URLSearchParams();
   if (action && action !== 'all') qs.set('action', action);
   const data = await parseJson<{ logs: AuditLogEntry[] }>(
@@ -1057,6 +1149,7 @@ export async function fetchAuditLogs(token: string, action?: string): Promise<Au
 }
 
 export async function fetchAdminUsers(token: string): Promise<CmsUser[]> {
+  if (isStaticHostingMode()) return staticFetchAdminUsers(token);
   const data = await parseJson<{ users: CmsUser[] }>(
     await fetch('/api/admin/users', { headers: authHeaders(token, false) })
   );
@@ -1067,6 +1160,7 @@ export async function createAdminUser(
   token: string,
   payload: { name: string; email: string; role: UserRole; password: string }
 ): Promise<CmsUser> {
+  if (isStaticHostingMode()) return staticCreateAdminUser(token, payload);
   const data = await parseJson<{ user: CmsUser }>(
     await fetch('/api/admin/users', {
       method: 'POST',
@@ -1081,6 +1175,7 @@ export async function seedSandboxUsers(
   token: string,
   password: string
 ): Promise<{ createdCount: number; users: CmsUser[] }> {
+  if (isStaticHostingMode()) return staticSeedSandboxUsers(token, password);
   return parseJson<{ createdCount: number; users: CmsUser[] }>(
     await fetch('/api/admin/users/seed-sandbox', {
       method: 'POST',
@@ -1091,6 +1186,7 @@ export async function seedSandboxUsers(
 }
 
 export async function fetchAdminSiteConfig(token: string): Promise<SiteConfigPayload> {
+  if (isStaticHostingMode()) return staticFetchAdminSiteConfig(token);
   const data = await parseJson<{ config: SiteConfigPayload }>(
     await fetch('/api/admin/site-config', { headers: authHeaders(token, false) })
   );
@@ -1101,6 +1197,7 @@ export async function updateAdminSiteConfig(
   token: string,
   payload: SiteConfigPayload
 ): Promise<SiteConfigPayload> {
+  if (isStaticHostingMode()) return staticUpdateAdminSiteConfig(token, payload);
   const data = await parseJson<{ config: SiteConfigPayload }>(
     await fetch('/api/admin/site-config', {
       method: 'PUT',

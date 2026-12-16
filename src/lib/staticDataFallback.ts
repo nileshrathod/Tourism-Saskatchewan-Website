@@ -1,4 +1,5 @@
-import { DEFAULT_SITE_CONFIG, getPublicPathForContent, SITE_CONFIG, todayYmdLocal } from '../config/site';
+import { DEFAULT_SITE_CONFIG, getPublicPathForContent, todayYmdLocal } from '../config/site';
+import { getMergedPublicSnapshot, staticRecordPublicOperatorSubmission } from './staticCmsStore';
 import type {
   ContentType,
   ListingCategory,
@@ -26,8 +27,6 @@ export interface StaticPublicSnapshot {
   offers: PublicTravelOffer[];
 }
 
-let cachedSnapshotPromise: Promise<StaticPublicSnapshot> | null = null;
-
 function paginate<T>(items: T[], page = 1, pageSize = 12): PaginatedResult<T> {
   const safePageSize = Math.max(1, Math.min(250, pageSize));
   const total = items.length;
@@ -44,25 +43,7 @@ function paginate<T>(items: T[], page = 1, pageSize = 12): PaginatedResult<T> {
 }
 
 export function loadStaticSnapshot(): Promise<StaticPublicSnapshot> {
-  if (!cachedSnapshotPromise) {
-    const url = `${SITE_CONFIG.basePath}/static-data/snapshot.json`;
-    cachedSnapshotPromise = fetch(url)
-      .then(async (res) => {
-        if (!res.ok) {
-          throw new Error(`Static data snapshot unavailable (${res.status})`);
-        }
-        return (await res.json()) as StaticPublicSnapshot;
-      })
-      .catch(() => ({
-        generatedAt: new Date().toISOString(),
-        siteConfig: DEFAULT_SITE_CONFIG,
-        pages: [],
-        listings: [],
-        events: [],
-        offers: [],
-      }));
-  }
-  return cachedSnapshotPromise;
+  return getMergedPublicSnapshot();
 }
 
 export async function staticFetchPublicPages(params?: {
@@ -536,50 +517,5 @@ export async function staticUploadOperatorImage(file: File): Promise<{
 export async function staticSubmitPublicOperatorForm(
   payload: OperatorSubmissionPayload
 ): Promise<OperatorSubmission> {
-  const now = new Date().toISOString();
-  const refCode = `TS-SUB-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
-  const item: OperatorSubmission = {
-    id: `static-sub-${Date.now()}`,
-    referenceCode: refCode,
-    submissionType: payload.submissionType,
-    operatingStatus: payload.operatingStatus,
-    sourceChannel: 'external_portal',
-    targetListingId: payload.targetListingId || null,
-    targetListingName: payload.targetListingName || '',
-    businessName: payload.businessName,
-    contactName: payload.contactName,
-    contactEmail: payload.contactEmail,
-    contactPhone: payload.contactPhone || '',
-    websiteUrl: payload.websiteUrl || '',
-    travelZone: payload.travelZone,
-    community: payload.community || '',
-    address: payload.address || '',
-    listingType: payload.listingType,
-    offerTitle: payload.offerTitle || '',
-    offerCategory: payload.offerCategory || '',
-    priceOrSavings: payload.priceOrSavings || '',
-    validFrom: payload.validFrom || '',
-    validUntil: payload.validUntil || '',
-    shortDescription: payload.shortDescription || '',
-    fullDetails: payload.fullDetails || '',
-    eligibility: payload.eligibility || '',
-    uploadedImages: payload.uploadedImages || [],
-    status: 'pending_review',
-    reviewNote: 'Captured in Static Preview Mode (deploy the Node.js server to route submissions to the CMS review queue).',
-    reviewedBy: null,
-    reviewedByName: null,
-    reviewedAt: null,
-    resultEntityType: null,
-    resultEntityId: null,
-    createdAt: now,
-    updatedAt: now,
-  };
-  try {
-    const existing = JSON.parse(localStorage.getItem('ts_static_operator_submissions') || '[]');
-    existing.unshift(item);
-    localStorage.setItem('ts_static_operator_submissions', JSON.stringify(existing.slice(0, 10)));
-  } catch {
-    // Ignore storage quota errors
-  }
-  return item;
+  return staticRecordPublicOperatorSubmission(payload);
 }

@@ -46,7 +46,7 @@ export function CmsLayout({
   actions?: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const { user, logout } = useAuth();
+  const { user, logout, isStaticSandbox, resetStaticSandbox } = useAuth();
   const { resolvedTheme, toggleTheme } = useTheme();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -99,6 +99,18 @@ export function CmsLayout({
               <p className="text-slate-500 dark:text-slate-400 capitalize mt-0.5">
                 Role: {user.role}
               </p>
+            </div>
+          )}
+          {isStaticSandbox && (
+            <div className="flex items-center justify-between rounded-md bg-slate-100 px-2.5 py-1.5 text-[11px] text-slate-600 dark:bg-[#132232] dark:text-slate-300">
+              <span>Browser Sandbox</span>
+              <button
+                type="button"
+                onClick={resetStaticSandbox}
+                className="font-semibold text-[#00558C] hover:underline dark:text-[#41B6E6]"
+              >
+                Reset
+              </button>
             </div>
           )}
           <div className="flex items-center justify-between gap-2 pt-1">

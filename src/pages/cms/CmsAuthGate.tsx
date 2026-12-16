@@ -7,7 +7,15 @@ import { BrandLogo } from '../../components/layout/SiteHeader';
 import { SeoHead } from '../../components/public/SeoHead';
 
 export function CmsAuthGate({ children }: { children: React.ReactNode }) {
-  const { user, initialized, backendUnavailable, loadingStatus, bootstrapAdmin, login } = useAuth();
+  const {
+    user,
+    initialized,
+    isStaticSandbox,
+    loadingStatus,
+    bootstrapAdmin,
+    login,
+    resetStaticSandbox,
+  } = useAuth();
   const { resolvedTheme, toggleTheme } = useTheme();
 
   const [name, setName] = useState('');
@@ -86,54 +94,24 @@ export function CmsAuthGate({ children }: { children: React.ReactNode }) {
         <div className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-7 sm:p-8 dark:border-[#22303C] dark:bg-[#111A22]">
           <div className="flex items-center gap-2.5 text-[#14532D] dark:text-emerald-400">
             <ShieldCheck className="w-5 h-5" aria-hidden="true" />
-            <span className="text-xs font-semibold">Server-Enforced CMS Access</span>
+            <span className="text-xs font-semibold">
+              {isStaticSandbox ? 'Browser CMS Sandbox Access' : 'Server-Enforced CMS Access'}
+            </span>
           </div>
 
           {loadingStatus ? (
             <p className="mt-6 text-sm text-stone-500 dark:text-stone-400">
               Checking CMS authentication status...
             </p>
-          ) : backendUnavailable ? (
-            <>
-              <h1 className="mt-3 font-display text-2xl font-semibold text-stone-900 dark:text-stone-50">
-                Static Hosting Mode Detected
-              </h1>
-              <p className="mt-2 text-sm text-stone-600 dark:text-stone-300 leading-relaxed">
-                This site is currently served from static hosting (such as GitHub Pages). All
-                public Tourism Saskatchewan pages, operator listings, events, travel offers,
-                DataTables, and PDF/CSV reports are fully available.
-              </p>
-              <p className="mt-3 text-sm text-stone-600 dark:text-stone-300 leading-relaxed">
-                Authenticated CMS sign-in, editorial approvals, version rollback, and persistent
-                SQLite writes require running the included Node.js Express server (
-                <code className="rounded bg-stone-100 px-1.5 py-0.5 text-xs dark:bg-[#192632]">
-                  npm start
-                </code>
-                ).
-              </p>
-              <div className="mt-6 flex flex-wrap gap-3">
-                <Link
-                  to="/"
-                  className="inline-flex items-center justify-center rounded-lg bg-[#046A38] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#03522b] transition-colors"
-                >
-                  Browse Public Website
-                </Link>
-                <Link
-                  to="/operator-submission"
-                  className="inline-flex items-center justify-center rounded-lg border border-stone-300 px-4 py-2.5 text-sm font-semibold text-stone-700 hover:bg-stone-100 dark:border-[#2B3C4B] dark:text-stone-200 dark:hover:bg-[#192632] transition-colors"
-                >
-                  Operator Submission Portal
-                </Link>
-              </div>
-            </>
           ) : initialized === false ? (
             <>
               <h1 className="mt-3 font-display text-2xl font-semibold text-stone-900 dark:text-stone-50">
                 Initialize First-Run Administrator
               </h1>
               <p className="mt-2 text-sm text-stone-600 dark:text-stone-300 leading-relaxed">
-                No hardcoded administrator passwords are stored in this application. Create the
-                initial Administrator account below to initialize the local test CMS database.
+                {isStaticSandbox
+                  ? 'No hardcoded administrator passwords are stored in this application. Create an Administrator account below to unlock the full CMS workspace in this browser.'
+                  : 'No hardcoded administrator passwords are stored in this application. Create the initial Administrator account below to initialize the local test CMS database.'}
               </p>
 
               {error && (
@@ -204,7 +182,7 @@ export function CmsAuthGate({ children }: { children: React.ReactNode }) {
               </h1>
               <p className="mt-2 text-sm text-stone-600 dark:text-stone-300 leading-relaxed">
                 Sign in with your assigned editorial role (Administrator, Editor, Reviewer, or
-                Author). Permissions are enforced at every backend route.
+                Author).
               </p>
 
               {error && (
@@ -253,12 +231,30 @@ export function CmsAuthGate({ children }: { children: React.ReactNode }) {
                   {submitting ? 'Verifying Credentials...' : 'Sign In'}
                 </button>
               </form>
+
+              {isStaticSandbox && (
+                <div className="mt-4 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError(null);
+                      setEmail('');
+                      setPassword('');
+                      resetStaticSandbox();
+                    }}
+                    className="text-xs font-medium text-stone-500 underline hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200"
+                  >
+                    Reset local browser sandbox
+                  </button>
+                </div>
+              )}
             </>
           )}
 
           <p className="mt-6 border-t border-stone-200 pt-4 text-[11px] text-stone-500 dark:border-[#22303C] dark:text-stone-400 leading-relaxed">
-            Isolated test environment backed by server-side scrypt password hashing and in-memory
-            Bearer session verification. Do not enter real production credentials.
+            {isStaticSandbox
+              ? 'Static GitHub Pages CMS Sandbox: edits, approvals, and version rollbacks are saved locally in this browser and immediately update the public site preview. Deploy the Node.js server for shared multi-user database persistence.'
+              : 'Isolated test environment backed by server-side scrypt password hashing and in-memory Bearer session verification. Do not enter real production credentials.'}
           </p>
         </div>
       </main>
